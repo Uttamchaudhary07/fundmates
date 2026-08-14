@@ -1,21 +1,46 @@
 import Contribution from '../models/Contribution.js';
+import Transaction from '../models/Transaction.js';
 import { ApiError } from '../middleware/errorHandler.js';
-import { notifyUser } from '../services/notificationService.js';
+import { notifyUser, scheduleRoleReminderCadence } from '../services/notificationService.js';
 import ActivityLog from '../models/ActivityLog.js';
 import { getUsersBySystemRoles } from '../services/rbacService.js';
+import User from '../models/User.js';
+
+const toObjectIdOrNull = (user) => user?.communityId || null;
+
+const getCurrentMonth = () => new Date().toISOString().slice(0, 7);
+
+const getCommunityBalance = async (communityId = null) => {
+  const match = communityId ? { communityId } : { communityId: null };
+  const [summary] = await Transaction.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: null,
+        credits: { $sum: '$credit' },
+        debits: { $sum: '$debit' }
+      }
+    }
+  ]);
+
+  return (summary?.credits || 0) - (summary?.debits || 0);
+};
 
 export const createContribution = async (req, res, next) => {
   try {
-    const { amount, month, method, transactionId, notes } = req.validatedData;
+    const { amount, month, method, transactionId, notes, proofUrl } = req.validatedData;
+    const member = await User.findById(req.user.userId).select('communityId');
 
     const contribution = new Contribution({
       memberId: req.user.userId,
+      communityId: toObjectIdOrNull(member),
       amount,
-      month,
+      month: month || getCurrentMonth(),
       method: method || 'cash',
       transactionId,
       notes,
-      status: 'pending'
+      proofUrl: proofUrl || null,
+      status: 'SUBMITTED'
     });
 
     await contribution.save();
@@ -27,7 +52,7 @@ export const createContribution = async (req, res, next) => {
         .map((treasurer) =>
           notifyUser(
             treasurer._id,
-            `New contribution submitted: ₹${amount} for ${month}`,
+            `New contribution submitted: ₹${amount} for ${contribution.month}`,
             {
               title: 'Contribution Submitted',
               type: 'contribution_submitted',
@@ -40,18 +65,27 @@ export const createContribution = async (req, res, next) => {
         )
     );
 
-    // Log activity
+    await scheduleRoleReminderCadence({
+      userId: req.user.userId,
+      title: 'Monthly Contribution Reminder',
+      message: 'Monthly contribution target is ₹1000.',
+      type: 'contribution_reminder',
+      relatedId: contribution._id,
+      relatedModel: 'Contribution',
+      dueDate: new Date(`${contribution.month}-28T10:00:00.000Z`)
+    });
+
     new ActivityLog({
       userId: req.user.userId,
       action: 'create_contribution',
       entityType: 'Contribution',
       entityId: contribution._id,
       status: 'success'
-    }).save().catch(err => console.error('Activity log error:', err));
+    }).save().catch(() => null);
 
     res.status(201).json({
       success: true,
-      message: 'Contribution submitted successfully',
+      message: 'Contribution submitted. Financial posting will happen only after treasurer verification.',
       data: { contribution }
     });
   } catch (error) {
@@ -68,8 +102,9 @@ export const getContributions = async (req, res, next) => {
     if (month) query.month = month;
     if (memberId) query.memberId = memberId;
 
-    const reviewerRoles = ['admin', 'record_keeper', 'treasurer'];
-    const canViewAll = reviewerRoles.some((role) => req.user.roleNames.includes(role));
+    const canViewAll = ['platform_admin', 'community_admin', 'treasurer'].some((role) =>
+      req.user.roleNames.includes(role)
+    );
 
     if (!canViewAll) {
       query.memberId = req.user.userId;
@@ -78,7 +113,6 @@ export const getContributions = async (req, res, next) => {
     const contributions = await Contribution.find(query)
       .populate('memberId', 'name email phone')
       .populate('verifiedBy', 'name')
-      .populate('approvedBy', 'name')
       .sort({ createdAt: -1 });
 
     res.json({
@@ -95,8 +129,7 @@ export const getContribution = async (req, res, next) => {
     const { id } = req.params;
     const contribution = await Contribution.findById(id)
       .populate('memberId')
-      .populate('verifiedBy')
-      .populate('approvedBy');
+      .populate('verifiedBy');
 
     if (!contribution) {
       throw new ApiError(404, 'Contribution not found');
@@ -114,154 +147,87 @@ export const getContribution = async (req, res, next) => {
 export const verifyContribution = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { notes } = req.body;
+    const { action = 'verified', rejectionReason = null, notes = null } = req.body;
 
     const contribution = await Contribution.findById(id);
     if (!contribution) {
       throw new ApiError(404, 'Contribution not found');
     }
 
-    if (contribution.status !== 'pending') {
-      throw new ApiError(400, 'Only pending contributions can be verified');
+    if (contribution.status !== 'SUBMITTED') {
+      throw new ApiError(400, 'Only submitted contributions can be processed');
     }
 
-    contribution.status = 'verified';
-    contribution.verifiedBy = req.user.userId;
-    if (notes) contribution.notes = notes;
+    if (action === 'rejected') {
+      if (!rejectionReason) {
+        throw new ApiError(400, 'Rejection reason is required');
+      }
 
-    await contribution.save();
+      contribution.status = 'REJECTED';
+      contribution.rejectionReason = rejectionReason;
+      contribution.verifiedBy = req.user.userId;
+      if (notes) contribution.notes = notes;
+      await contribution.save();
 
-    // Notify member
-    await notifyUser(
-      contribution.memberId,
-      `Your contribution of ₹${contribution.amount} for ${contribution.month} has been verified.`,
-      {
-        title: 'Contribution Verified',
-        type: 'system_announcement',
+      await notifyUser(
+        contribution.memberId,
+        `Your contribution of ₹${contribution.amount} for ${contribution.month} was rejected. Reason: ${rejectionReason}`,
+        {
+          title: 'Contribution Rejected',
+          type: 'contribution_rejected',
+          relatedId: contribution._id,
+          relatedModel: 'Contribution',
+          icon: 'cross',
+          color: 'red'
+        }
+      );
+    } else {
+      contribution.status = 'VERIFIED';
+      contribution.verifiedBy = req.user.userId;
+      contribution.accountingPostedAt = new Date();
+      if (notes) contribution.notes = notes;
+      await contribution.save();
+
+      const balanceBefore = await getCommunityBalance(contribution.communityId);
+      await Transaction.create({
+        communityId: contribution.communityId || null,
+        transactionType: 'contribution',
         relatedId: contribution._id,
         relatedModel: 'Contribution',
-        icon: 'check',
-        color: 'blue'
-      }
-    );
+        amount: contribution.amount,
+        credit: contribution.amount,
+        debit: 0,
+        description: `Contribution verified for ${contribution.month}`,
+        transactionDate: new Date(),
+        balance: balanceBefore + contribution.amount,
+        recordedBy: req.user.userId
+      });
 
-    // Log activity
+      await notifyUser(
+        contribution.memberId,
+        `Your contribution of ₹${contribution.amount} for ${contribution.month} has been verified by treasurer.`,
+        {
+          title: 'Contribution Verified',
+          type: 'contribution_approved',
+          relatedId: contribution._id,
+          relatedModel: 'Contribution',
+          icon: 'check',
+          color: 'green'
+        }
+      );
+    }
+
     new ActivityLog({
       userId: req.user.userId,
-      action: 'verify_contribution',
+      action: action === 'rejected' ? 'reject_contribution' : 'verify_contribution',
       entityType: 'Contribution',
       entityId: id,
       status: 'success'
-    }).save().catch(err => console.error('Activity log error:', err));
+    }).save().catch(() => null);
 
     res.json({
       success: true,
-      message: 'Contribution verified successfully',
-      data: { contribution }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const approveContribution = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const { notes } = req.body;
-
-    const contribution = await Contribution.findById(id);
-    if (!contribution) {
-      throw new ApiError(404, 'Contribution not found');
-    }
-
-    if (!['pending', 'verified'].includes(contribution.status)) {
-      throw new ApiError(400, 'Contribution cannot be approved in current status');
-    }
-
-    contribution.status = 'approved';
-    contribution.approvedBy = req.user.userId;
-    if (notes) contribution.notes = notes;
-
-    await contribution.save();
-
-    // Notify member
-    await notifyUser(
-      contribution.memberId,
-      `Your contribution of ₹${contribution.amount} for ${contribution.month} has been approved!`,
-      {
-        title: 'Contribution Approved',
-        type: 'contribution_approved',
-        relatedId: contribution._id,
-        relatedModel: 'Contribution',
-        icon: 'check',
-        color: 'green'
-      }
-    );
-
-    // Log activity
-    new ActivityLog({
-      userId: req.user.userId,
-      action: 'approve_contribution',
-      entityType: 'Contribution',
-      entityId: id,
-      status: 'success'
-    }).save().catch(err => console.error('Activity log error:', err));
-
-    res.json({
-      success: true,
-      message: 'Contribution approved successfully',
-      data: { contribution }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const rejectContribution = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const { rejectionReason } = req.body;
-
-    if (!rejectionReason) {
-      throw new ApiError(400, 'Rejection reason is required');
-    }
-
-    const contribution = await Contribution.findById(id);
-    if (!contribution) {
-      throw new ApiError(404, 'Contribution not found');
-    }
-
-    contribution.status = 'rejected';
-    contribution.rejectionReason = rejectionReason;
-
-    await contribution.save();
-
-    // Notify member
-    await notifyUser(
-      contribution.memberId,
-      `Your contribution of ₹${contribution.amount} for ${contribution.month} has been rejected. Reason: ${rejectionReason}`,
-      {
-        title: 'Contribution Rejected',
-        type: 'contribution_rejected',
-        relatedId: contribution._id,
-        relatedModel: 'Contribution',
-        icon: 'cross',
-        color: 'red'
-      }
-    );
-
-    // Log activity
-    new ActivityLog({
-      userId: req.user.userId,
-      action: 'reject_contribution',
-      entityType: 'Contribution',
-      entityId: id,
-      status: 'success'
-    }).save().catch(err => console.error('Activity log error:', err));
-
-    res.json({
-      success: true,
-      message: 'Contribution rejected successfully',
+      message: action === 'rejected' ? 'Contribution rejected' : 'Contribution verified and posted',
       data: { contribution }
     });
   } catch (error) {

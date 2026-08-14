@@ -11,7 +11,10 @@ export const notifyUser = async (userId, message, options = {}) => {
       relatedModel: options.relatedModel,
       actionUrl: options.actionUrl,
       icon: options.icon,
-      color: options.color
+      color: options.color,
+      channel: options.channel || 'in_app',
+      scheduledAt: options.scheduledAt || null,
+      sentAt: options.scheduledAt ? null : new Date()
     });
 
     await notification.save();
@@ -20,6 +23,44 @@ export const notifyUser = async (userId, message, options = {}) => {
     console.error('Error creating notification:', error);
     throw error;
   }
+};
+
+export const scheduleRoleReminderCadence = async ({
+  userId,
+  title,
+  message,
+  type,
+  relatedId = null,
+  relatedModel = null,
+  dueDate
+}) => {
+  const offsets = [7, 3, 1, 0, -1];
+  const now = new Date();
+
+  const notifications = offsets
+    .map((offset) => {
+      const scheduledAt = new Date(dueDate);
+      scheduledAt.setDate(scheduledAt.getDate() - offset);
+      if (scheduledAt < now) return null;
+
+      return {
+        userId,
+        title,
+        message: `${message} (${offset >= 0 ? `${offset}d before due` : `${Math.abs(offset)}d overdue`})`,
+        type,
+        relatedId,
+        relatedModel,
+        channel: 'in_app',
+        scheduledAt
+      };
+    })
+    .filter(Boolean);
+
+  if (notifications.length > 0) {
+    await Notification.insertMany(notifications);
+  }
+
+  return notifications.length;
 };
 
 export const getUnreadNotifications = async (userId) => {

@@ -123,11 +123,11 @@ export const generateMemberReport = async (req, res, next) => {
       members.map(async (member) => {
         const contributionCount = await Contribution.countDocuments({
           memberId: member._id,
-          status: 'approved'
+          status: 'VERIFIED'
         });
 
         const contributionTotal = await Contribution.aggregate([
-          { $match: { memberId: member._id, status: 'approved' } },
+          { $match: { memberId: member._id, status: 'VERIFIED' } },
           { $group: { _id: null, total: { $sum: '$amount' } } }
         ]);
 

@@ -21,9 +21,19 @@ const notificationSchema = new mongoose.Schema({
       'contribution_approved',
       'contribution_rejected',
       'loan_requested',
+      'guarantor_approval_required',
+      'guarantor_approved',
+      'guarantor_rejected',
+      'loan_under_review',
       'loan_approved',
       'loan_rejected',
       'loan_disbursed',
+      'loan_payment_submitted',
+      'loan_payment_verified',
+      'loan_payment_rejected',
+      'contribution_reminder',
+      'loan_repayment_reminder',
+      'loan_overdue_alert',
       'payment_overdue',
       'role_assigned',
       'role_removed',
@@ -57,6 +67,19 @@ const notificationSchema = new mongoose.Schema({
     default: null // e.g., 'green', 'red', 'blue'
   },
   readAt: {
+    type: Date,
+    default: null
+  },
+  channel: {
+    type: String,
+    enum: ['in_app', 'email'],
+    default: 'in_app'
+  },
+  scheduledAt: {
+    type: Date,
+    default: null
+  },
+  sentAt: {
     type: Date,
     default: null
   }

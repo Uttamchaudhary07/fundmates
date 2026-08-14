@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 
 const loanSchema = new mongoose.Schema({
+  communityId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Community',
+    default: null
+  },
   borrowerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -17,12 +22,25 @@ const loanSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending_review', 'awaiting_guarantors', 'approved', 'rejected', 'disbursed', 'active', 'completed', 'defaulted'],
-    default: 'pending_review'
+    enum: [
+      'pending_guarantor',
+      'guarantor_rejected',
+      'pending_review',
+      'pool_rejected',
+      'approved',
+      'rejected',
+      'active',
+      'closed'
+    ],
+    default: 'pending_guarantor'
   },
   interestRate: {
     type: Number,
-    default: 5 // percent per annum
+    default: 1.5
+  },
+  lateFeeRate: {
+    type: Number,
+    default: 2
   },
   duration: {
     type: Number,
@@ -32,9 +50,11 @@ const loanSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     status: {
       type: String,
-      enum: ['pending', 'accepted', 'rejected'],
+      enum: ['pending', 'approved', 'rejected'],
       default: 'pending'
-    }
+    },
+    remark: { type: String, default: null },
+    actedAt: { type: Date, default: null }
   }],
   approvalHistory: [{
     approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -44,6 +64,30 @@ const loanSchema = new mongoose.Schema({
   disbursalDate: {
     type: Date,
     default: null
+  },
+  firstDueDate: {
+    type: Date,
+    default: null
+  },
+  nextDueDate: {
+    type: Date,
+    default: null
+  },
+  principalOutstanding: {
+    type: Number,
+    default: 0
+  },
+  currentInterestDue: {
+    type: Number,
+    default: 0
+  },
+  currentLateFeeDue: {
+    type: Number,
+    default: 0
+  },
+  principalInstallmentAmount: {
+    type: Number,
+    default: 0
   },
   expectedCompletionDate: {
     type: Date,
@@ -58,6 +102,14 @@ const loanSchema = new mongoose.Schema({
     default: null
   },
   rejectionReason: {
+    type: String,
+    default: null
+  },
+  guarantorDecisionReason: {
+    type: String,
+    default: null
+  },
+  poolCheckReason: {
     type: String,
     default: null
   },

@@ -6,6 +6,11 @@ const contributionSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
+  communityId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Community',
+    default: null
+  },
   amount: {
     type: Number,
     required: true,
@@ -27,8 +32,8 @@ const contributionSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'verified', 'approved', 'rejected'],
-    default: 'pending'
+    enum: ['SUBMITTED', 'VERIFIED', 'REJECTED'],
+    default: 'SUBMITTED'
   },
   verifiedBy: {
     type: mongoose.Schema.Types.ObjectId,
@@ -44,6 +49,18 @@ const contributionSchema = new mongoose.Schema({
   },
   notes: {
     type: String,
+    default: null
+  },
+  proofUrl: {
+    type: String,
+    default: null
+  },
+  monthlyExpectedAmount: {
+    type: Number,
+    default: 1000
+  },
+  accountingPostedAt: {
+    type: Date,
     default: null
   },
   attachments: [{

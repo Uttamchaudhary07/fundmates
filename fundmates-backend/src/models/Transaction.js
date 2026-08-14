@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 
 const transactionSchema = new mongoose.Schema({
+  communityId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Community',
+    default: null
+  },
   transactionType: {
     type: String,
     enum: ['contribution', 'loan_disbursement', 'loan_repayment', 'expense', 'other'],

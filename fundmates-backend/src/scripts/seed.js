@@ -14,7 +14,7 @@ const parseArgs = () => {
     password: null,
     name: null,
     phone: null,
-    role: 'admin'
+    role: 'platform_admin'
   };
 
   args.forEach(arg => {
@@ -91,7 +91,7 @@ const seedAdmin = async () => {
           status: 'active'
         });
         await admin.save();
-        await syncUserRoles(admin, ['admin'], null);
+        await syncUserRoles(admin, ['platform_admin'], null);
         console.log('✓ Admin user created successfully');
         console.log('  Email: admin@fundmates.com');
         console.log('  Password: admin123');

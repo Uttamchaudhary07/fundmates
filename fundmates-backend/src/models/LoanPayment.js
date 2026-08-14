@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 
 const loanPaymentSchema = new mongoose.Schema({
+  communityId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Community',
+    default: null
+  },
   loanId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Loan',
@@ -18,20 +23,33 @@ const loanPaymentSchema = new mongoose.Schema({
   },
   principalAmount: {
     type: Number,
-    required: true
+    default: 0
   },
   interestAmount: {
     type: Number,
     default: 0
   },
+  lateFeeAmount: {
+    type: Number,
+    default: 0
+  },
+  excessToPrincipalAmount: {
+    type: Number,
+    default: 0
+  },
+  billId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'LoanBill',
+    default: null
+  },
   paymentDate: {
     type: Date,
-    required: true
+    default: Date.now
   },
   status: {
     type: String,
-    enum: ['pending', 'completed', 'late', 'defaulted'],
-    default: 'pending'
+    enum: ['SUBMITTED', 'VERIFIED', 'REJECTED'],
+    default: 'SUBMITTED'
   },
   method: {
     type: String,
@@ -42,9 +60,30 @@ const loanPaymentSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  proofUrl: {
+    type: String,
+    default: null
+  },
   recordedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
+  },
+  verifiedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
+  },
+  verifiedAt: {
+    type: Date,
+    default: null
+  },
+  rejectionReason: {
+    type: String,
+    default: null
+  },
+  accountingPostedAt: {
+    type: Date,
+    default: null
   },
   sheetsSync: {
     isSynced: { type: Boolean, default: false },

@@ -4,8 +4,8 @@ export default function RecordKeeperDashboard({ recentContributions = [], recent
   return (
     <div className="role-dashboard-grid">
       <section className="role-panel">
-        <h3>Transaction Records</h3>
-        <p>Maintain accurate contribution and loan entries.</p>
+        <h3>Community Management</h3>
+        <p>Manage member participation and compliance for your community.</p>
         <div className="role-list">
           {(recentContributions || []).slice(0, 4).map((item) => (
             <div className="role-list-item" key={item._id}>
@@ -17,8 +17,8 @@ export default function RecordKeeperDashboard({ recentContributions = [], recent
       </section>
 
       <section className="role-panel">
-        <h3>Repayment Records</h3>
-        <p>Track active loans and update repayment entries.</p>
+        <h3>Loan Review Queue</h3>
+        <p>Review guarantor-approved loan requests with treasurer.</p>
         <div className="role-list">
           {(recentLoans || []).slice(0, 4).map((loan) => (
             <div className="role-list-item" key={loan._id}>
@@ -30,8 +30,8 @@ export default function RecordKeeperDashboard({ recentContributions = [], recent
       </section>
 
       <section className="role-panel full-width">
-        <h3>Contribution Tracking</h3>
-        <p>Monitor and verify contribution history for consistency.</p>
+        <h3>My ₹1000 Contribution Obligation</h3>
+        <p>Community admins also contribute monthly and can track status here.</p>
         <div className="role-metrics">
           <span>Recent Entries Reviewed</span>
           <strong>{(recentContributions || []).length}</strong>

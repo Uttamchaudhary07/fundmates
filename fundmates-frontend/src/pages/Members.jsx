@@ -5,14 +5,14 @@ import './ListPage.css';
 
 export default function Members() {
   const { hasRole, getRoleLabel } = useAuth();
-  const isAdmin = hasRole('admin');
+  const isAdmin = hasRole('platform_admin') || hasRole('community_admin');
   const [members, setMembers] = useState([]);
   const [roleSaving, setRoleSaving] = useState({});
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
 
-  const assignableRoles = ['admin', 'treasurer', 'record_keeper'];
+  const assignableRoles = ['platform_admin', 'community_admin', 'treasurer'];
 
   useEffect(() => {
     fetchMembers();

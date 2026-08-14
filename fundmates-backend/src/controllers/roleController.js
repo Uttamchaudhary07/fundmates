@@ -7,7 +7,8 @@ import {
   SYSTEM_ROLES,
   MEMBER_ROLE,
   ROLE_PERMISSIONS,
-  normalizeRoleList
+  normalizeRoleList,
+  normalizeRoleName
 } from '../config/roles.js';
 import {
   getAllUserRoleNames,
@@ -98,10 +99,10 @@ export const updateUserRoles = async (req, res, next) => {
     }
 
     const normalizedRoles = normalizeRoleList(roles);
-    const hasInvalidRole = roles.some((role) => !SYSTEM_ROLES.includes(String(role).toLowerCase()));
+    const hasInvalidRole = roles.some((role) => !SYSTEM_ROLES.includes(normalizeRoleName(role)));
 
     if (hasInvalidRole) {
-      throw new ApiError(400, 'Only admin, treasurer, and record_keeper are assignable');
+      throw new ApiError(400, 'Only platform_admin, community_admin, and treasurer are assignable');
     }
 
     const user = await User.findById(userId).populate('roles', 'roleName');
@@ -177,8 +178,9 @@ export const assignRole = async (req, res, next) => {
     const { userId } = req.params;
     const { role } = req.body;
 
-    if (!role || !SYSTEM_ROLES.includes(String(role).toLowerCase())) {
-      throw new ApiError(400, 'role must be admin, treasurer, or record_keeper');
+    const normalizedRole = normalizeRoleName(role);
+    if (!normalizedRole || !SYSTEM_ROLES.includes(normalizedRole)) {
+      throw new ApiError(400, 'role must be platform_admin, community_admin, or treasurer');
     }
 
     const user = await User.findById(userId).populate('roles', 'roleName');
@@ -187,7 +189,7 @@ export const assignRole = async (req, res, next) => {
     }
 
     const existingRoles = await getUserSystemRoleNames(user);
-    const nextRoles = [...new Set([...existingRoles, role.toLowerCase()])];
+    const nextRoles = [...new Set([...existingRoles, normalizedRole])];
 
     req.body.roles = nextRoles;
     return updateUserRoles(req, res, next);
@@ -201,8 +203,9 @@ export const removeRole = async (req, res, next) => {
     const { userId } = req.params;
     const { role } = req.body;
 
-    if (!role || !SYSTEM_ROLES.includes(String(role).toLowerCase())) {
-      throw new ApiError(400, 'role must be admin, treasurer, or record_keeper');
+    const normalizedRole = normalizeRoleName(role);
+    if (!normalizedRole || !SYSTEM_ROLES.includes(normalizedRole)) {
+      throw new ApiError(400, 'role must be platform_admin, community_admin, or treasurer');
     }
 
     const user = await User.findById(userId).populate('roles', 'roleName');
@@ -211,7 +214,7 @@ export const removeRole = async (req, res, next) => {
     }
 
     const existingRoles = await getUserSystemRoleNames(user);
-    const nextRoles = existingRoles.filter((roleName) => roleName !== role.toLowerCase());
+    const nextRoles = existingRoles.filter((roleName) => roleName !== normalizedRole);
 
     req.body.roles = nextRoles;
     return updateUserRoles(req, res, next);

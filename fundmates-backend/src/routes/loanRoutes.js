@@ -8,9 +8,17 @@ const router = express.Router();
 router.post('/', authenticate, validate(schemas.createLoan), loanController.createLoan);
 router.get('/', authenticate, loanController.getLoans);
 router.get('/:id', authenticate, loanController.getLoan);
-router.patch('/:id/approve', authenticate, authorize(['admin', 'treasurer']), loanController.approveLoan);
-router.patch('/:id/reject', authenticate, authorize(['admin', 'treasurer']), loanController.rejectLoan);
-router.patch('/:id/disburse', authenticate, authorize(['admin', 'treasurer']), loanController.disburseLoan);
-router.post('/check-overdue', authenticate, authorize(['admin', 'treasurer']), loanController.checkOverdueLoans);
+router.patch('/:id/guarantors/approve', authenticate, loanController.approveGuarantor);
+router.patch('/:id/guarantors/reject', authenticate, loanController.rejectGuarantor);
+router.patch('/:id/approve', authenticate, authorize(['community_admin', 'treasurer']), loanController.approveLoan);
+router.patch('/:id/reject', authenticate, authorize(['community_admin', 'treasurer']), loanController.rejectLoan);
+router.patch('/:id/disburse', authenticate, authorize(['community_admin', 'treasurer']), loanController.disburseLoan);
+router.post('/:id/payments', authenticate, validate(schemas.submitLoanPayment), loanController.submitLoanPayment);
+router.patch('/payments/:paymentId/verify', authenticate, authorize(['treasurer']), loanController.verifyLoanPayment);
+router.patch('/payments/:paymentId/reject', authenticate, authorize(['treasurer']), (req, res, next) => {
+  req.body.action = 'rejected';
+  loanController.verifyLoanPayment(req, res, next);
+});
+router.post('/check-overdue', authenticate, authorize(['community_admin', 'treasurer']), loanController.checkOverdueLoans);
 
 export default router;

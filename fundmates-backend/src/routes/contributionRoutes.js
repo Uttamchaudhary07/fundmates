@@ -8,8 +8,10 @@ const router = express.Router();
 router.post('/', authenticate, validate(schemas.createContribution), contributionController.createContribution);
 router.get('/', authenticate, contributionController.getContributions);
 router.get('/:id', authenticate, contributionController.getContribution);
-router.patch('/:id/verify', authenticate, authorize(['admin', 'record_keeper']), contributionController.verifyContribution);
-router.patch('/:id/approve', authenticate, authorize(['admin', 'treasurer']), contributionController.approveContribution);
-router.patch('/:id/reject', authenticate, authorize(['admin', 'treasurer']), contributionController.rejectContribution);
+router.patch('/:id/verify', authenticate, authorize(['treasurer']), contributionController.verifyContribution);
+router.patch('/:id/reject', authenticate, authorize(['treasurer']), (req, res, next) => {
+  req.body.action = 'rejected';
+  contributionController.verifyContribution(req, res, next);
+});
 
 export default router;
