@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import MemberDashboard from '../components/dashboard/MemberDashboard';
 import AdminDashboard from '../components/dashboard/AdminDashboard';
 import TreasurerDashboard from '../components/dashboard/TreasurerDashboard';
-import RecordKeeperDashboard from '../components/dashboard/RecordKeeperDashboard';
+import CommunityAdminDashboard from '../components/dashboard/RecordKeeperDashboard';
 import './Dashboard.css';
 
 export default function Dashboard() {
@@ -43,7 +43,7 @@ export default function Dashboard() {
       recentContributions: stats?.recent?.contributions || []
     };
 
-    if (activeRole === 'admin') {
+    if (activeRole === 'platform_admin') {
       return <AdminDashboard {...roleProps} />;
     }
 
@@ -51,8 +51,8 @@ export default function Dashboard() {
       return <TreasurerDashboard {...roleProps} />;
     }
 
-    if (activeRole === 'record_keeper') {
-      return <RecordKeeperDashboard {...roleProps} />;
+    if (activeRole === 'community_admin') {
+      return <CommunityAdminDashboard {...roleProps} />;
     }
 
     return <MemberDashboard {...roleProps} />;

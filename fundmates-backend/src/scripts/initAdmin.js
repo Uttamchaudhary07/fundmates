@@ -13,7 +13,7 @@ export const initializeAdminUser = async () => {
         password: 'admin123',
         name: 'Admin User',
         phone: '1234567890',
-        role: 'admin',
+        role: 'platform_admin',
         status: 'active'
       });
       

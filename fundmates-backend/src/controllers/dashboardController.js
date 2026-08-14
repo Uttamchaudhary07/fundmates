@@ -5,34 +5,43 @@ import { ApiError } from '../middleware/errorHandler.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
+    const isPrivileged = ['platform_admin', 'community_admin', 'treasurer'].some((role) =>
+      req.user.roleNames.includes(role)
+    );
+    const isPlatformAdmin = req.user.roleNames.includes('platform_admin');
+    const memberScope = isPrivileged ? {} : { memberId: req.user.userId };
+    const loanScope = isPrivileged ? {} : { borrowerId: req.user.userId };
+
     // Get total members
     const totalMembers = await User.countDocuments({ status: 'active' });
 
     // Get total contributions
     const contributionStats = await Contribution.aggregate([
-      { $match: { status: 'approved' } },
+      { $match: { ...memberScope, status: 'VERIFIED' } },
       { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }
     ]);
 
     // Get current month contributions
     const currentMonth = new Date().toISOString().slice(0, 7);
     const currentMonthContributions = await Contribution.countDocuments({
+      ...memberScope,
       month: currentMonth,
-      status: { $in: ['pending', 'verified', 'approved'] }
+      status: { $in: ['SUBMITTED', 'VERIFIED'] }
     });
 
     // Get loan statistics
-    const activeLoans = await Loan.countDocuments({ status: 'active' });
-    const pendingLoans = await Loan.countDocuments({ status: 'pending_review' });
+    const activeLoans = await Loan.countDocuments({ ...loanScope, status: 'active' });
+    const pendingLoans = await Loan.countDocuments({ ...loanScope, status: { $in: ['pending_review', 'pending_guarantor'] } });
 
     const loanStats = await Loan.aggregate([
-      { $match: { status: 'active' } },
+      { $match: { ...loanScope, status: 'active' } },
       { $group: { _id: null, total: { $sum: '$amount' } } }
     ]);
 
     // Get pending contributions
     const pendingContributions = await Contribution.countDocuments({ 
-      status: { $in: ['pending', 'verified'] } 
+      ...memberScope,
+      status: 'SUBMITTED'
     });
 
     // Calculate fund balance (total contributions - total active loans)
@@ -41,13 +50,13 @@ export const getDashboardStats = async (req, res, next) => {
     const fundBalance = totalContributions - totalLoanAmount;
 
     // Get recent loans
-    const recentLoans = await Loan.find()
+    const recentLoans = await Loan.find(loanScope)
       .populate('borrowerId', 'name email')
       .sort({ createdAt: -1 })
       .limit(5);
 
     // Get recent contributions
-    const recentContributions = await Contribution.find()
+    const recentContributions = await Contribution.find(memberScope)
       .populate('memberId', 'name email')
       .sort({ createdAt: -1 })
       .limit(5);
@@ -57,7 +66,7 @@ export const getDashboardStats = async (req, res, next) => {
       data: {
         stats: {
           totalMembers,
-          fundBalance,
+          fundBalance: isPlatformAdmin ? fundBalance : fundBalance,
           activeLoans,
           pendingLoans,
           pendingContributions,

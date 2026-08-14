@@ -66,9 +66,14 @@ export const loanApi = {
   getAll: (params) => api.get('/loans', { params }),
   getById: (id) => api.get(`/loans/${id}`),
   create: (data) => api.post('/loans', data),
+  approveGuarantor: (id, data) => api.patch(`/loans/${id}/guarantors/approve`, data),
+  rejectGuarantor: (id, data) => api.patch(`/loans/${id}/guarantors/reject`, data),
   approve: (id, data) => api.patch(`/loans/${id}/approve`, data),
   reject: (id, data) => api.patch(`/loans/${id}/reject`, data),
-  disburse: (id) => api.patch(`/loans/${id}/disburse`)
+  disburse: (id) => api.patch(`/loans/${id}/disburse`),
+  submitPayment: (id, data) => api.post(`/loans/${id}/payments`, data),
+  verifyPayment: (paymentId, data) => api.patch(`/loans/payments/${paymentId}/verify`, data),
+  rejectPayment: (paymentId, data) => api.patch(`/loans/payments/${paymentId}/reject`, data)
 };
 
 // Contribution endpoints
@@ -77,7 +82,6 @@ export const contributionApi = {
   getById: (id) => api.get(`/contributions/${id}`),
   create: (data) => api.post('/contributions', data),
   verify: (id, data) => api.patch(`/contributions/${id}/verify`, data),
-  approve: (id, data) => api.patch(`/contributions/${id}/approve`, data),
   reject: (id, data) => api.patch(`/contributions/${id}/reject`, data)
 };
 

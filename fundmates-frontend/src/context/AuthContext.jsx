@@ -80,14 +80,15 @@ export const AuthProvider = ({ children }) => {
 
   const canActAs = (roleName) => roleName === 'member' || hasRole(roleName);
 
-  const getAssignableRoles = () => ['admin', 'treasurer', 'record_keeper'];
+  const getAssignableRoles = () => ['platform_admin', 'community_admin', 'treasurer'];
 
   const getRoleLabel = (roleName) => {
     const labels = {
       member: 'Member',
-      admin: 'Admin',
+      platform_admin: 'Platform Admin',
+      community_admin: 'Community Admin',
       treasurer: 'Treasurer',
-      record_keeper: 'Record Keeper'
+      guarantor: 'Guarantor'
     };
 
     return labels[roleName] || roleName;

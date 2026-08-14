@@ -6,8 +6,8 @@ export const schemas = {
     password: Joi.string().min(6).required(),
     name: Joi.string().required(),
     phone: Joi.string().required(),
-    role: Joi.string().valid('admin', 'record_keeper', 'treasurer', 'member').default('member'),
-    roles: Joi.array().items(Joi.string().valid('admin', 'record_keeper', 'treasurer')).default([])
+    role: Joi.string().valid('platform_admin', 'community_admin', 'treasurer', 'member').default('member'),
+    roles: Joi.array().items(Joi.string().valid('platform_admin', 'community_admin', 'treasurer')).default([])
   }),
 
   loginUser: Joi.object({
@@ -19,16 +19,23 @@ export const schemas = {
     amount: Joi.number().positive().required(),
     reason: Joi.string().required(),
     duration: Joi.number().positive().required(),
-    guarantors: Joi.array().items(Joi.object({
-      userId: Joi.string().required(),
-      status: Joi.string().valid('pending', 'accepted', 'rejected')
-    }))
+    guarantors: Joi.array().length(2).items(Joi.string().required()).required()
   }),
 
   createContribution: Joi.object({
     amount: Joi.number().positive().required(),
     month: Joi.string().pattern(/^\d{4}-\d{2}$/).required(),
-    method: Joi.string().valid('cash', 'cheque', 'bank_transfer', 'digital_wallet').default('cash')
+    method: Joi.string().valid('cash', 'cheque', 'bank_transfer', 'digital_wallet').default('cash'),
+    proofUrl: Joi.string().uri().allow('', null).optional(),
+    notes: Joi.string().allow('', null).optional()
+  }),
+
+  submitLoanPayment: Joi.object({
+    amount: Joi.number().positive().required(),
+    paymentDate: Joi.date().optional(),
+    method: Joi.string().valid('cash', 'cheque', 'bank_transfer', 'digital_wallet').default('cash'),
+    proofUrl: Joi.string().uri().allow('', null).optional(),
+    notes: Joi.string().allow('', null).optional()
   }),
 
   updateUser: Joi.object({

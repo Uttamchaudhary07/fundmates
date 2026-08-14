@@ -12,9 +12,9 @@ import {
 
 const ROLE_DESCRIPTIONS = {
   member: 'Default member role for all users',
-  admin: 'Full access to members, roles, and settings',
-  treasurer: 'Can approve contributions and disburse loans',
-  record_keeper: 'Can verify contributions and manage records'
+  platform_admin: 'Platform-level admin with user and community management only',
+  community_admin: 'Community management role with loan review capability',
+  treasurer: 'Can verify contributions and loan payments, and manage disbursement'
 };
 
 export const ensureDefaultRoles = async () => {

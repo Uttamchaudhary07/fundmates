@@ -7,7 +7,7 @@ export default function Contributions() {
   const [contributions, setContributions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
-  const { user } = useAuth();
+  const { activeRole } = useAuth();
 
   useEffect(() => {
     fetchContributions();
@@ -27,20 +27,11 @@ export default function Contributions() {
     }
   };
 
-  const handleApprove = async (id) => {
-    try {
-      await contributionApi.approve(id, {});
-      fetchContributions();
-    } catch (error) {
-      alert('Failed to approve contribution');
-    }
-  };
-
   const handleReject = async (id) => {
     const reason = prompt('Enter rejection reason:');
     if (reason) {
       try {
-        await contributionApi.reject(id, { rejectionReason: reason });
+        await contributionApi.reject(id, { action: 'rejected', rejectionReason: reason });
         fetchContributions();
       } catch (error) {
         alert('Failed to reject contribution');
@@ -50,7 +41,7 @@ export default function Contributions() {
 
   const handleVerify = async (id) => {
     try {
-      await contributionApi.verify(id, {});
+      await contributionApi.verify(id, { action: 'verified' });
       fetchContributions();
     } catch (error) {
       alert('Failed to verify contribution');
@@ -71,22 +62,22 @@ export default function Contributions() {
           All
         </button>
         <button 
-          className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
-          onClick={() => setFilter('pending')}
+          className={`filter-btn ${filter === 'SUBMITTED' ? 'active' : ''}`}
+          onClick={() => setFilter('SUBMITTED')}
         >
-          Pending
+          Submitted
         </button>
         <button 
-          className={`filter-btn ${filter === 'verified' ? 'active' : ''}`}
-          onClick={() => setFilter('verified')}
+          className={`filter-btn ${filter === 'VERIFIED' ? 'active' : ''}`}
+          onClick={() => setFilter('VERIFIED')}
         >
           Verified
         </button>
         <button 
-          className={`filter-btn ${filter === 'approved' ? 'active' : ''}`}
-          onClick={() => setFilter('approved')}
+          className={`filter-btn ${filter === 'REJECTED' ? 'active' : ''}`}
+          onClick={() => setFilter('REJECTED')}
         >
-          Approved
+          Rejected
         </button>
       </div>
 
@@ -112,26 +103,18 @@ export default function Contributions() {
                   <td>{contrib.month}</td>
                   <td>
                     <span className="badge" style={{
-                      background: contrib.status === 'approved' ? '#c6f6d5' : '#fed7d7',
-                      color: contrib.status === 'approved' ? '#22543d' : '#c53030'
+                      background: contrib.status === 'VERIFIED' ? '#c6f6d5' : '#fed7d7',
+                      color: contrib.status === 'VERIFIED' ? '#22543d' : '#c53030'
                     }}>
                       {contrib.status}
                     </span>
                   </td>
                   <td>
-                    {['admin', 'record_keeper', 'record_manager', 'treasurer'].includes(user?.role) && (
+                    {activeRole === 'treasurer' && (
                       <>
-                        {contrib.status === 'pending' && (
+                        {contrib.status === 'SUBMITTED' && (
                           <>
-                            {['record_keeper', 'admin'].includes(user?.role) && (
-                              <button className="btn btn-sm btn-success" onClick={() => handleVerify(contrib._id)}>Verify</button>
-                            )}
-                            <button className="btn btn-sm btn-danger" onClick={() => handleReject(contrib._id)}>Reject</button>
-                          </>
-                        )}
-                        {['pending', 'verified'].includes(contrib.status) && (
-                          <>
-                            <button className="btn btn-sm btn-success" onClick={() => handleApprove(contrib._id)}>Approve</button>
+                            <button className="btn btn-sm btn-success" onClick={() => handleVerify(contrib._id)}>Verify</button>
                             <button className="btn btn-sm btn-danger" onClick={() => handleReject(contrib._id)}>Reject</button>
                           </>
                         )}

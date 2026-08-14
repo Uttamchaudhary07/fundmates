@@ -8,12 +8,12 @@ export default function Sidebar({ open, onToggle, onLogout }) {
   const { user, activeRole, hasRole, getRoleLabel } = useAuth();
 
   const menuItems = [
-    { label: 'Dashboard', path: '/', icon: '📊', roles: ['member', 'admin', 'treasurer', 'record_keeper'] },
-    { label: 'Contributions', path: '/contributions', icon: '📝', roles: ['member', 'admin', 'treasurer', 'record_keeper'] },
-    { label: 'Loans', path: '/loans', icon: '💰', roles: ['member', 'admin', 'treasurer', 'record_keeper'] },
-    { label: 'Members', path: '/members', icon: '👥', roles: ['admin'] },
-    { label: 'Reports', path: '/reports', icon: '📈', roles: ['admin', 'treasurer', 'record_keeper'] },
-    { label: 'Settings', path: '/settings', icon: '⚙️', roles: ['member', 'admin', 'treasurer', 'record_keeper'] }
+    { label: 'Dashboard', path: '/', icon: '📊', roles: ['member', 'platform_admin', 'community_admin', 'treasurer'] },
+    { label: 'Contributions', path: '/contributions', icon: '📝', roles: ['member', 'community_admin', 'treasurer'] },
+    { label: 'Loans', path: '/loans', icon: '💰', roles: ['member', 'community_admin', 'treasurer'] },
+    { label: 'Members', path: '/members', icon: '👥', roles: ['platform_admin', 'community_admin'] },
+    { label: 'Reports', path: '/reports', icon: '📈', roles: ['platform_admin', 'community_admin', 'treasurer'] },
+    { label: 'Settings', path: '/settings', icon: '⚙️', roles: ['member', 'platform_admin', 'community_admin', 'treasurer'] }
   ];
 
   const filteredMenuItems = menuItems.filter(item => {

@@ -1,11 +1,13 @@
 export const MEMBER_ROLE = 'member';
 
-export const SYSTEM_ROLES = ['admin', 'treasurer', 'record_keeper'];
+export const SYSTEM_ROLES = ['platform_admin', 'community_admin', 'treasurer'];
 
 export const ALL_ROLES = [MEMBER_ROLE, ...SYSTEM_ROLES];
 
 export const LEGACY_ROLE_MAP = {
-  record_manager: 'record_keeper'
+  admin: 'platform_admin',
+  record_keeper: 'community_admin',
+  record_manager: 'community_admin'
 };
 
 export const ROLE_PERMISSIONS = {
@@ -15,36 +17,36 @@ export const ROLE_PERMISSIONS = {
     'loan.view_status',
     'activity.view'
   ],
-  admin: [
+  platform_admin: [
     'member.add',
     'member.remove',
     'role.assign',
     'activity.view_all',
     'settings.manage',
-    'contribution.approve',
-    'contribution.reject',
-    'loan.approve',
-    'loan.reject',
-    'loan.disburse',
-    'records.manage',
-    'repayment.update',
-    'finance.view_dashboard',
-    'finance.manage_balance'
-  ],
-  treasurer: [
-    'contribution.approve',
-    'contribution.reject',
-    'finance.manage_balance',
-    'loan.disburse',
-    'loan.approve',
-    'loan.reject',
+    'community.manage',
+    'user.manage',
     'finance.view_dashboard'
   ],
-  record_keeper: [
-    'records.manage',
-    'repayment.update',
-    'contribution.history.track',
-    'contribution.verify'
+  community_admin: [
+    'community.manage',
+    'member.add',
+    'member.remove',
+    'loan.approve',
+    'loan.reject',
+    'loan.disburse',
+    'finance.view_dashboard',
+    'finance.view_compliance'
+  ],
+  treasurer: [
+    'contribution.verify',
+    'contribution.reject',
+    'loan.approve',
+    'loan.reject',
+    'loan.disburse',
+    'loan_payment.verify',
+    'loan_payment.reject',
+    'finance.view_dashboard',
+    'finance.manage_balance'
   ]
 };
 
